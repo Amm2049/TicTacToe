@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic-Tac-Toe · Cosmic Edition</title>
+  <meta name="description" content="A stunning Tic-Tac-Toe game vs unbeatable Minimax AI — Cosmic Edition." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Nunito:wght@400;600;700;800;900&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-from: #0a0a1a;
+      --bg-to: #0d0f2b;
+      --glass-bg: rgba(255, 255, 255, 0.04);
+      --glass-border: rgba(255, 255, 255, 0.10);
+      --board-glow: rgba(250, 204, 21, 0.12);
+
+      --x-color: #facc15;
+      --x-glow: rgba(250, 204, 21, 0.6);
+      --o-color: #fb7185;
+      --o-glow: rgba(251, 113, 133, 0.6);
+      --accent: #818cf8;
+
+      --text: #f1f5f9;
+      --muted: rgba(241, 245, 249, 0.45);
+      --muted2: rgba(241, 245, 249, 0.22);
+
+      /*
+       * Cell size is the smaller of:
+       *   - 20vw   (so 3 cells fit horizontally on wide screens)
+       *   - 15vh   (so header+scores+board+status+buttons+footer fit in 100vh)
+       * Hard cap of 118px, floor of 72px.
+       */
+      --cell-size: clamp(72px, min(20vw, 15vh), 118px);
+      --gap: 10px;
+      --r-cell: 18px;
+      --r-board: 28px;
+    }
+
+    /* ─── Base ─── */
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, var(--bg-from), var(--bg-to));
+      /* Lock to exact viewport — no scroll at all */
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* ─── Star field ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(255, 255, 255, 0.55) 1px, transparent 1px),
+        radial-gradient(circle, rgba(255, 255, 255, 0.25) 1px, transparent 1px);
+      background-size: 90px 90px, 40px 40px;
+      background-position: 0 0, 20px 20px;
+      pointer-events: none;
+      z-index: 0;
+      animation: starDrift 40s linear infinite;
+    }
+
+    @keyframes starDrift {
+      from {
+        background-position: 0 0, 20px 20px;
+      }
+
+      to {
+        background-position: 90px 90px, 60px 60px;
+      }
+    }
+
+    /* ─── Ambient Blobs ─── */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(80px);
+      opacity: 0.22;
+    }
+
+    .blob-1 {
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, #6d28d9, #4f46e5);
+      top: -120px;
+      left: -120px;
+      animation: blobFloat 11s ease-in-out infinite alternate;
+    }
+
+    .blob-2 {
+      width: 420px;
+      height: 420px;
+      background: radial-gradient(circle, #facc15, #f59e0b);
+      bottom: -100px;
+      right: -100px;
+      animation: blobFloat 13s ease-in-out infinite alternate-reverse;
+    }
+
+    .blob-3 {
+      width: 320px;
+      height: 320px;
+      background: radial-gradient(circle, #fb7185, #e11d48);
+      top: 40%;
+      left: 60%;
+      animation: blobFloat 9s ease-in-out infinite alternate;
+      opacity: 0.14;
+    }
+
+    .blob-4 {
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, #22d3ee, #0891b2);
+      bottom: 30%;
+      left: -60px;
+      animation: blobFloat 15s ease-in-out infinite alternate-reverse;
+      opacity: 0.13;
+    }
+
+    @keyframes blobFloat {
+      from {
+        transform: translate(0, 0) scale(1) rotate(0deg);
+      }
+
+      to {
+        transform: translate(40px, 50px) scale(1.12) rotate(8deg);
+      }
+    }
+
+    /* ─── Floating Rings ─── */
+    .ring {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      border-style: solid;
+      opacity: 0;
+      animation: ringPulse 6s ease-in-out infinite;
+    }
+
+    /* Left column: top / mid / bottom */
+    .ring-1 {
+      width: 160px;
+      height: 160px;
+      border: 2px solid rgba(250, 204, 21, 0.35);
+      top: 5%;
+      left: 1%;
+      animation-delay: 0s;
+    }
+
+    .ring-3 {
+      width: 200px;
+      height: 200px;
+      border: 1.5px solid rgba(129, 140, 248, 0.3);
+      top: 40%;
+      left: 0%;
+      animation-delay: 3s;
+    }
+
+    .ring-5 {
+      width: 80px;
+      height: 80px;
+      border: 2px solid rgba(250, 204, 21, 0.5);
+      top: 78%;
+      left: 2%;
+      animation-delay: 4s;
+    }
+
+    /* Right column: top / mid / bottom */
+    .ring-2 {
+      width: 120px;
+      height: 120px;
+      border: 2px solid rgba(251, 113, 133, 0.4);
+      top: 5%;
+      right: 1%;
+      animation-delay: 1.5s;
+    }
+
+    .ring-4 {
+      width: 90px;
+      height: 90px;
+      border: 2px solid rgba(34, 211, 238, 0.35);
+      top: 40%;
+      right: 1%;
+      animation-delay: 2s;
+    }
+
+    /* extra bottom-right ring */
+    .ring-6 {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      border: 1.5px solid rgba(251, 113, 133, 0.3);
+      width: 130px;
+      height: 130px;
+      top: 72%;
+      right: 2%;
+      opacity: 0;
+      animation: ringPulse 6s ease-in-out infinite;
+      animation-delay: 5s;
+    }
+
+    @keyframes ringPulse {
+      0% {
+        opacity: 0;
+        transform: scale(0.8);
+      }
+
+      40% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      80% {
+        opacity: 0.3;
+        transform: scale(1.15);
+      }
+
+      100% {
+        opacity: 0;
+        transform: scale(1.2);
+      }
+    }
+
+    /* ─── Floating Tiles / Emoji ─── */
+    .deco {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Emoji tiles */
+    .deco-tile {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      font-size: 1.5rem;
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+    }
+
+    /* Left tiles: top=5% / mid=42% / bottom=80% — pushed to left:0 */
+    .dt-1 {
+      top: 5%;
+      left: 0%;
+      animation: tileFloat 7s 0s ease-in-out infinite alternate;
+    }
+
+    .dt-3 {
+      top: 42%;
+      left: 0%;
+      animation: tileFloat 6s .3s ease-in-out infinite alternate;
+    }
+
+    .dt-5 {
+      top: 80%;
+      left: 0%;
+      animation: tileFloat 7.5s .5s ease-in-out infinite alternate;
+    }
+
+    /* Right tiles: top=5% / mid=42% / bottom=80% — pushed to right:0 */
+    .dt-2 {
+      top: 5%;
+      right: 0%;
+      animation: tileFloat 8s .8s ease-in-out infinite alternate-reverse;
+    }
+
+    .dt-6 {
+      top: 42%;
+      right: 0%;
+      animation: tileFloat 6.5s 2s ease-in-out infinite alternate-reverse;
+    }
+
+    .dt-4 {
+      top: 80%;
+      right: 0%;
+      animation: tileFloat 9s 1.6s ease-in-out infinite alternate-reverse;
+    }
+
+    /* Geometric mini shapes */
+    .deco-shape {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      opacity: 0.55;
+    }
+
+    /* Left shapes: staggered between tile rows */
+    .ds-1 {
+      background: var(--x-color);
+      top: 22%;
+      left: 10%;
+      animation: shapeOrbit 10s 0s linear infinite;
+    }
+
+    .ds-3 {
+      background: var(--accent);
+      top: 60%;
+      left: 10%;
+      animation: shapeOrbit 8s 1s linear infinite;
+    }
+
+    .ds-4 {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #22d3ee;
+      top: 88%;
+      left: 10%;
+      animation: shapeOrbit 14s 3s linear infinite reverse;
+    }
+
+    /* Right shapes: staggered between tile rows */
+    .ds-2 {
+      background: var(--o-color);
+      top: 22%;
+      right: 10%;
+      animation: shapeOrbit 12s 2s linear infinite reverse;
+    }
+
+    .ds-5 {
+      width: 18px;
+      height: 18px;
+      background: var(--x-color);
+      border-radius: 50%;
+      top: 60%;
+      right: 10%;
+      animation: shapeOrbit 9s 0.5s linear infinite;
+    }
+
+    @keyframes tileFloat {
+      from {
+        transform: translateY(0) rotate(-5deg);
+      }
+
+      to {
+        transform: translateY(-18px) rotate(5deg);
+      }
+    }
+
+    @keyframes shapeOrbit {
+      0% {
+        transform: translateY(0) scale(1) rotate(0deg);
+      }
+
+      50% {
+        transform: translateY(-22px) scale(1.2) rotate(180deg);
+      }
+
+      100% {
+        transform: translateY(0) scale(1) rotate(360deg);
+      }
+    }
+
+    /* ─── Floating X and O signs ─── */
+    .deco-xo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 900;
+      opacity: 0.06;
+      animation: xoFloat 14s ease-in-out infinite alternate;
+      user-select: none;
+    }
+
+    /* Ghost XO letters — far left / far right, spread top=8% mid=50% bottom=82% */
+    .xo-1 {
+      top: 8%;
+      left: 14%;
+      color: var(--x-color);
+      font-size: 4rem;
+      animation-delay: 0s;
+    }
+
+    .xo-3 {
+      top: 75%;
+      left: 14%;
+      color: var(--x-color);
+      font-size: 3rem;
+      animation-delay: 5s;
+    }
+
+    .xo-4 {
+      top: 8%;
+      right: 14%;
+      left: auto;
+      color: var(--o-color);
+      font-size: 5rem;
+      animation-delay: 1s;
+    }
+
+    .xo-2 {
+      top: 75%;
+      right: 14%;
+      left: auto;
+      color: var(--o-color);
+      font-size: 3.5rem;
+      animation-delay: 2s;
+    }
+
+    @keyframes xoFloat {
+      from {
+        transform: translateY(0) rotate(-8deg);
+        opacity: 0.05;
+      }
+
+      to {
+        transform: translateY(-30px) rotate(8deg);
+        opacity: 0.12;
+      }
+    }
+
+    /* ─── WRAPPER ─── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      /* Use vh-based gap so it compresses on short screens */
+      gap: clamp(8px, 1.8vh, 18px);
+      padding: clamp(10px, 2vh, 24px) 28px;
+      width: 100%;
+      max-width: 520px;
+      /* Locked to exact viewport — no overflow */
+      height: 100dvh;
+      max-height: 100dvh;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* ─── HEADER ─── */
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      font-family: 'Orbitron', sans-serif;
+      /* Also clamp by vh so it shrinks on short screens */
+      font-size: clamp(1.3rem, min(5.5vw, 4.5vh), 2.8rem);
+      color: var(--text);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      line-height: 1.1;
+      text-shadow: 0 0 30px rgba(250, 204, 21, 0.3), 0 3px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    header h1 span.ax {
+      color: var(--x-color);
+      text-shadow: 0 0 20px var(--x-glow);
+    }
+
+    header h1 span.ao {
+      color: var(--o-color);
+      text-shadow: 0 0 20px var(--o-glow);
+    }
+
+    header p {
+      margin-top: 4px;
+      font-size: clamp(0.65rem, 1.4vh, 0.8rem);
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    /* ─── DIFFICULTY ─── */
+    .difficulty {
+      display: flex;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 999px;
+      padding: 5px;
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+    }
+
+    .diff-btn {
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 5px 18px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      background: transparent;
+      transition: all 0.25s ease;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .diff-btn.active {
+      background: linear-gradient(135deg, var(--x-color), #f59e0b);
+      color: #0a0a1a;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.5);
+    }
+
+    /* ─── SCOREBOARD ─── */
+    .scores {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .score-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border-radius: 18px;
+      padding: clamp(8px, 1.5vh, 12px) 22px;
+      min-width: 78px;
+      border: 1px solid var(--glass-border);
+      transition: all 0.35s ease;
+      flex: 1;
+      max-width: 130px;
+    }
+
+    .score-card.active-x {
+      border-color: var(--x-color);
+      background: rgba(250, 204, 21, 0.08);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.2), inset 0 1px 0 rgba(250, 204, 21, 0.15);
+    }
+
+    .score-card.active-o {
+      border-color: var(--o-color);
+      background: rgba(251, 113, 133, 0.08);
+      box-shadow: 0 0 20px rgba(251, 113, 133, 0.2), inset 0 1px 0 rgba(251, 113, 133, 0.15);
+    }
+
+    .score-label {
+      font-size: 0.6rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .score-label.x {
+      color: var(--x-color);
+    }
+
+    .score-label.o {
+      color: var(--o-color);
+    }
+
+    .score-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.4rem, 3.5vh, 2rem);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .score-divider {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.9rem;
+      color: var(--muted2);
+      font-weight: 700;
+    }
+
+    /* ─── BOARD CONTAINER ─── */
+    .board-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      width: 100%;
+    }
+
+    /* Top connector */
+    .board-hanger {
+      width: 38px;
+      height: 12px;
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.4), transparent);
+      border-radius: 8px 8px 0 0;
+    }
+
+    /* Glass board wrap */
+    .board-wrap {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: var(--r-board);
+      /* No padding — cells fill edge-to-edge.
+         overflow:hidden + border-radius clips the corners naturally. */
+      padding: 0;
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.04),
+        0 24px 60px rgba(0, 0, 0, 0.5),
+        0 0 80px var(--board-glow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Glowing inner accent on board */
+    .board-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      background: linear-gradient(135deg,
+          rgba(250, 204, 21, 0.15) 0%,
+          transparent 40%,
+          rgba(251, 113, 133, 0.10) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── GRID — glowing line design ─── */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, var(--cell-size));
+      grid-template-rows: repeat(3, var(--cell-size));
+      gap: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    /*
+     * Grid lines — all four share identical style:
+     *   same gradient stops, same glow, same thickness (2px), same edge inset (8px).
+     *
+     * Vertical:   .board::before  (1st) and  .board::after  (2nd)
+     * Horizontal: .board-lines::before (1st) and .board-lines::after (2nd)
+     *
+     * The old approach used box-shadow for the 2nd vertical line, which
+     * cannot be a gradient — so it looked solid/flat vs. the fading others.
+     * Now both verticals are real pseudo-elements with identical gradients.
+     */
+
+    /* Shared base for both vertical lines */
+    .board::before,
+    .board::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      z-index: 5;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        rgba(250, 204, 21, 0.5) 20%,
+        rgba(250, 204, 21, 0.5) 80%,
+        transparent 100%
+      );
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.3);
+    }
+
+    /* 1st vertical line — after column 1 */
+    .board::before {
+      left: calc(var(--cell-size) - 1px);
+    }
+
+    /* 2nd vertical line — after column 2 */
+    .board::after {
+      left: calc(var(--cell-size) * 2 - 1px);
+    }
+
+    /* Horizontal overlay lines via .board-lines */
+    .board-lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Shared base for both horizontal lines */
+    .board-lines::before,
+    .board-lines::after {
+      content: '';
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: 2px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(250, 204, 21, 0.5) 20%,
+        rgba(250, 204, 21, 0.5) 80%,
+        transparent 100%
+      );
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.3);
+    }
+
+    /* 1st horizontal line — below row 1 */
+    .board-lines::before {
+      top: calc(var(--cell-size) - 1px);
+    }
+
+    /* 2nd horizontal line — below row 2 */
+    .board-lines::after {
+      top: calc(var(--cell-size) * 2 - 1px);
+    }
+
+    /* ─── CELL ─── */
+    .cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2rem, 7.5vw, 3rem);
+      font-weight: 900;
+      position: relative;
+      user-select: none;
+      transition: background 0.2s ease;
+      background: transparent;
+    }
+
+    /* Corner cells — border-radius so the hover fills the corner flush
+       with the board's own radius (overflow:hidden also clips, belt+suspenders). */
+    /* top-left  */
+    .cell:nth-child(2) {
+      border-radius: var(--r-board) 0 0 0;
+    }
+
+    /* top-right */
+    .cell:nth-child(4) {
+      border-radius: 0 var(--r-board) 0 0;
+    }
+
+    /* bot-left  */
+    .cell:nth-child(8) {
+      border-radius: 0 0 0 var(--r-board);
+    }
+
+    /* bot-right */
+    .cell:nth-child(10) {
+      border-radius: 0 0 var(--r-board) 0;
+    }
+
+    .cell:hover:not(.taken) {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .cell:active:not(.taken) {
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    .cell.taken {
+      cursor: default;
+    }
+
+    /* X mark */
+    .cell.x::after {
+      content: '✕';
+      color: var(--x-color);
+      text-shadow:
+        0 0 10px var(--x-glow),
+        0 0 30px var(--x-glow),
+        0 0 60px rgba(250, 204, 21, 0.3);
+      animation: popBounce 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    /* O mark */
+    .cell.o::after {
+      content: '○';
+      color: var(--o-color);
+      text-shadow:
+        0 0 10px var(--o-glow),
+        0 0 30px var(--o-glow),
+        0 0 60px rgba(251, 113, 133, 0.3);
+      animation: popBounce 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    /* Win highlight */
+    .cell.win-x {
+      background: rgba(250, 204, 21, 0.12) !important;
+    }
+
+    .cell.win-x::after {
+      text-shadow:
+        0 0 20px var(--x-glow),
+        0 0 50px var(--x-glow),
+        0 0 80px rgba(250, 204, 21, 0.5) !important;
+      animation: winPulse 1.2s ease infinite !important;
+    }
+
+    .cell.win-o {
+      background: rgba(251, 113, 133, 0.12) !important;
+    }
+
+    .cell.win-o::after {
+      text-shadow:
+        0 0 20px var(--o-glow),
+        0 0 50px var(--o-glow),
+        0 0 80px rgba(251, 113, 133, 0.5) !important;
+      animation: winPulse 1.2s ease infinite !important;
+    }
+
+    @keyframes popBounce {
+      0% {
+        transform: scale(0) rotate(-15deg);
+        opacity: 0;
+      }
+
+      60% {
+        transform: scale(1.3) rotate(6deg);
+        opacity: 1;
+      }
+
+      100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+      }
+    }
+
+    @keyframes winPulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.7;
+        transform: scale(1.12);
+      }
+    }
+
+    /* ─── STATUS BAR ─── */
+    .status-bar {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 10px 28px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      transition: all 0.35s ease;
+      min-width: 200px;
+      width: 100%;
+      max-width: calc(var(--cell-size) * 3 + 36px);
+      justify-content: center;
+    }
+
+    .status-bar .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.35s, box-shadow 0.35s;
+      flex-shrink: 0;
+    }
+
+    .status-bar.x-turn .dot {
+      background: var(--x-color);
+      box-shadow: 0 0 10px var(--x-glow);
+    }
+
+    .status-bar.o-turn .dot {
+      background: var(--o-color);
+      box-shadow: 0 0 10px var(--o-glow);
+    }
+
+    .status-bar.x-turn {
+      color: var(--x-color);
+      border-color: rgba(250, 204, 21, 0.3);
+    }
+
+    .status-bar.o-turn {
+      color: var(--o-color);
+      border-color: rgba(251, 113, 133, 0.3);
+    }
+
+    .status-bar.x-win {
+      color: var(--x-color);
+      background: rgba(250, 204, 21, 0.08);
+      border-color: var(--x-color);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.2);
+    }
+
+    .status-bar.o-win {
+      color: var(--o-color);
+      background: rgba(251, 113, 133, 0.08);
+      border-color: var(--o-color);
+      box-shadow: 0 0 20px rgba(251, 113, 133, 0.2);
+    }
+
+    .status-bar.draw {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* ─── ACTIONS ─── */
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 2px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn {
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      padding: 11px 28px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--x-color) 0%, #f59e0b 100%);
+      color: #0a0a1a;
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.35), 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 30px rgba(250, 204, 21, 0.55), 0 6px 16px rgba(0, 0, 0, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .btn-ghost {
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      color: var(--muted);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted2);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    footer span {
+      color: rgba(250, 204, 21, 0.6);
+    }
+
+    /* ────────────────────────────────
+       RESPONSIVE BREAKPOINTS
+    ──────────────────────────────── */
+
+    /* Very large desktop — allow a bigger cap */
+    @media (min-width: 1400px) {
+      :root {
+        --cell-size: clamp(72px, min(18vw, 15vh), 128px);
+      }
+    }
+
+    /* Tablet portrait */
+    @media (max-width: 768px) {
+      header h1 {
+        letter-spacing: 2px;
+      }
+
+      .xo-1,
+      .xo-3 {
+        font-size: 3rem;
+      }
+
+      .xo-2,
+      .xo-4 {
+        font-size: 3rem;
+      }
+
+      /* Hide half of the decorations on tablets to reduce density */
+      .dt-5,
+      .dt-6,
+      .ds-4,
+      .ds-5,
+      .ring-3,
+      .ring-4,
+      .ring-5 {
+        display: none !important;
+      }
+
+      /* Dim remaining decorations on tablet */
+      .deco-tile {
+        opacity: 0.40 !important;
+        transform: scale(0.85) !important;
+      }
+
+      .deco-shape {
+        opacity: 0.30 !important;
+        transform: scale(0.8) !important;
+      }
+    }
+
+    /* Mobile */
+    @media (max-width: 480px) {
+      .wrapper {
+        padding: clamp(8px, 1.5vh, 16px) 12px;
+        max-width: 100%;
+      }
+
+      .blob-3,
+      .blob-4 {
+        display: none;
+      }
+
+      .status-bar {
+        font-size: 0.7rem;
+        padding: 8px 18px;
+      }
+
+      .btn {
+        font-size: 0.76rem;
+        padding: 9px 18px;
+      }
+
+      /* Hide large text overlays and most floating elements to keep it clean */
+      .deco-xo,
+      .dt-3,
+      .dt-4,
+      .dt-5,
+      .dt-6,
+      .ds-3,
+      .ds-4,
+      .ds-5,
+      .ring-2,
+      .ring-3,
+      .ring-4,
+      .ring-5 {
+        display: none !important;
+      }
+
+      /* Keep a few (2 tiles, 2 shapes, 2 rings) scaled down and dimmed */
+      .deco-tile {
+        width: 38px;
+        height: 38px;
+        font-size: 1rem;
+        opacity: 0.35 !important;
+      }
+
+      .deco-shape {
+        width: 16px;
+        height: 16px;
+        opacity: 0.25 !important;
+      }
+
+      .ring,
+      .ring-6 {
+        opacity: 0.20 !important;
+      }
+    }
+
+    /* Very small phones */
+    @media (max-width: 360px) {
+      header h1 {
+        font-size: 1.2rem;
+        letter-spacing: 1px;
+      }
+    }
+
+    /* Landscape mobile — stack side-by-side to save vertical space */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .wrapper {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        max-width: 800px;
+        align-items: center;
+      }
+
+      header {
+        width: 100%;
+      }
+
+      .difficulty {
+        order: 1;
+      }
+
+      .board-container {
+        order: 2;
+      }
+
+      .scores {
+        order: 3;
+        flex-direction: column;
+      }
+
+      .actions {
+        order: 4;
+        flex-direction: column;
+      }
+
+      footer {
+        order: 5;
+        width: 100%;
+        text-align: center;
+      }
+
+      /* Hide most elements to prevent landscape overlapping */
+      .deco-xo,
+      .dt-3,
+      .dt-4,
+      .dt-5,
+      .dt-6,
+      .ds-3,
+      .ds-4,
+      .ds-5,
+      .ring-2,
+      .ring-3,
+      .ring-4,
+      .ring-5 {
+        display: none !important;
+      }
+
+      /* Keep remaining space-themed elements tiny and subtle */
+      .deco-tile {
+        width: 32px;
+        height: 32px;
+        font-size: 0.9rem;
+        opacity: 0.30 !important;
+      }
+
+      .deco-shape {
+        width: 14px;
+        height: 14px;
+        opacity: 0.20 !important;
+      }
+
+      .ring,
+      .ring-6 {
+        opacity: 0.15 !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Ambient blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="blob blob-4"></div>
+
+  <!-- Pulsing rings -->
+  <div class="ring ring-1"></div>
+  <div class="ring ring-2"></div>
+  <div class="ring ring-3"></div>
+  <div class="ring ring-4"></div>
+  <div class="ring ring-5"></div>
+  <div class="ring-6"></div>
+
+  <!-- Large ghost X / O letters -->
+  <div class="deco deco-xo xo-1">✕</div>
+  <div class="deco deco-xo xo-2">○</div>
+  <div class="deco deco-xo xo-3">✕</div>
+  <div class="deco deco-xo xo-4">○</div>
+
+  <!-- Floating emoji tiles -->
+  <div class="deco deco-tile dt-1">🚀</div>
+  <div class="deco deco-tile dt-2">🪐</div>
+  <div class="deco deco-tile dt-3">🛸</div>
+  <div class="deco deco-tile dt-4">🧑‍🚀</div>
+  <div class="deco deco-tile dt-5">☄️</div>
+  <div class="deco deco-tile dt-6">🛰️</div>
+
+  <!-- Mini geometric shapes -->
+  <div class="deco deco-shape ds-1"></div>
+  <div class="deco deco-shape ds-2"></div>
+  <div class="deco deco-shape ds-3"></div>
+  <div class="deco deco-shape ds-4"></div>
+  <div class="deco deco-shape ds-5"></div>
+
+  <div class="wrapper">
+
+    <header>
+      <h1>TIC <span class="ax">TAC</span> <span class="ao">TOE</span></h1>
+      <p>You are <strong style="color:var(--o-color)">○</strong> · AI is <strong style="color:var(--x-color)">✕</strong>
+      </p>
+    </header>
+
+    <!-- Difficulty -->
+    <div class="difficulty" id="difficulty">
+      <button class="diff-btn" id="btn-easy" onclick="setDifficulty('easy')">Easy</button>
+      <button class="diff-btn active" id="btn-hard" onclick="setDifficulty('hard')">Unbeatable</button>
+    </div>
+
+    <!-- Scores -->
+    <div class="scores">
+      <div class="score-card" id="card-o">
+        <span class="score-label o">You</span>
+        <span class="score-num" id="score-o">0</span>
+      </div>
+      <span class="score-divider">vs</span>
+      <div class="score-card" id="card-x">
+        <span class="score-label x">AI</span>
+        <span class="score-num" id="score-x">0</span>
+      </div>
+    </div>
+
+    <!-- Board with hanger -->
+    <div class="board-container">
+      <div class="board-hanger"></div>
+      <div class="board-wrap">
+        <div class="board" id="board">
+          <div class="board-lines"></div>
+          <div class="cell" id="c0" onclick="humanMove(0)"></div>
+          <div class="cell" id="c1" onclick="humanMove(1)"></div>
+          <div class="cell" id="c2" onclick="humanMove(2)"></div>
+          <div class="cell" id="c3" onclick="humanMove(3)"></div>
+          <div class="cell" id="c4" onclick="humanMove(4)"></div>
+          <div class="cell" id="c5" onclick="humanMove(5)"></div>
+          <div class="cell" id="c6" onclick="humanMove(6)"></div>
+          <div class="cell" id="c7" onclick="humanMove(7)"></div>
+          <div class="cell" id="c8" onclick="humanMove(8)"></div>
+        </div>
+      </div>
+      <!-- Status bar -->
+      <div class="status-bar o-turn" id="status">
+        <span class="dot"></span>
+        <span id="status-text">Your Turn</span>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      <button class="btn btn-primary" id="btn-restart" onclick="restartGame()">New Game</button>
+      <button class="btn btn-ghost" id="btn-reset-score" onclick="resetScores()">Reset</button>
+    </div>
+
+    <footer>Built with <span>Minimax</span> · CS50 AI</footer>
+
+  </div>
+
+  <script>
+    let board = Array(9).fill('');
+    let gameOver = false;
+    let aiThinking = false;
+    let difficulty = 'hard';
+    let scores = { O: 0, X: 0 };
+
+    const WINS = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    function checkWinner(b, p) { return WINS.some(l => l.every(i => b[i] === p)); }
+    function isFull(b) { return b.every(v => v !== ''); }
+    function actions(b) { return b.reduce((a, v, i) => v === '' ? [...a, i] : a, []); }
+    function getWinLine(b, p) { return WINS.find(l => l.every(i => b[i] === p)) || null; }
+
+    function minimax(b, isMax, depth) {
+      if (checkWinner(b, 'X')) return 10 - depth;
+      if (checkWinner(b, 'O')) return -10 + depth;
+      if (isFull(b)) return 0;
+      if (isMax) {
+        let best = -Infinity;
+        for (const i of actions(b)) { b[i] = 'X'; best = Math.max(best, minimax(b, false, depth + 1)); b[i] = ''; }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const i of actions(b)) { b[i] = 'O'; best = Math.min(best, minimax(b, true, depth + 1)); b[i] = ''; }
+        return best;
+      }
+    }
+
+    function bestMove(b) {
+      let best = -Infinity, move = -1;
+      for (const i of actions(b)) { b[i] = 'X'; const s = minimax(b, false, 0); b[i] = ''; if (s > best) { best = s; move = i; } }
+      return move;
+    }
+
+    function easyMove(b) {
+      if (Math.random() < 0.3) return bestMove(b);
+      const a = actions(b); return a[Math.floor(Math.random() * a.length)];
+    }
+
+    function renderCell(i) {
+      const el = document.getElementById(`c${i}`);
+      el.className = 'cell';
+      if (board[i] === 'X') el.classList.add('x', 'taken');
+      else if (board[i] === 'O') el.classList.add('o', 'taken');
+    }
+
+    function setStatus(text, cls) {
+      document.getElementById('status').className = `status-bar ${cls}`;
+      document.getElementById('status-text').textContent = text;
+    }
+
+    function updateActiveCard(turn) {
+      document.getElementById('card-o').className = 'score-card' + (turn === 'O' ? ' active-o' : '');
+      document.getElementById('card-x').className = 'score-card' + (turn === 'X' ? ' active-x' : '');
+    }
+
+    function highlightWin(line, player) {
+      line.forEach(i => document.getElementById(`c${i}`).classList.add(player === 'X' ? 'win-x' : 'win-o'));
+    }
+
+    function endGame(winner) {
+      gameOver = true;
+      if (winner === 'X') {
+        const l = getWinLine(board, 'X'); if (l) highlightWin(l, 'X');
+        setStatus('AI Wins! 🤖', 'x-win'); scores.X++;
+      } else if (winner === 'O') {
+        const l = getWinLine(board, 'O'); if (l) highlightWin(l, 'O');
+        setStatus('You Win! 🎉', 'o-win'); scores.O++;
+      } else {
+        setStatus("It's a Draw 🤝", 'draw');
+      }
+      document.getElementById('score-o').textContent = scores.O;
+      document.getElementById('score-x').textContent = scores.X;
+      updateActiveCard(null);
+    }
+
+    function humanMove(i) {
+      if (gameOver || aiThinking || board[i] !== '') return;
+      board[i] = 'O'; renderCell(i);
+      if (checkWinner(board, 'O')) { endGame('O'); return; }
+      if (isFull(board)) { endGame(null); return; }
+      aiThinking = true;
+      setStatus('Thinking…', 'x-turn');
+      updateActiveCard('X');
+      setTimeout(() => {
+        const m = difficulty === 'hard' ? bestMove(board) : easyMove(board);
+        board[m] = 'X'; renderCell(m); aiThinking = false;
+        if (checkWinner(board, 'X')) { endGame('X'); return; }
+        if (isFull(board)) { endGame(null); return; }
+        setStatus('Your Turn', 'o-turn'); updateActiveCard('O');
+      }, 320);
+    }
+
+    function restartGame() {
+      board = Array(9).fill(''); gameOver = false; aiThinking = false;
+      for (let i = 0; i < 9; i++) document.getElementById(`c${i}`).className = 'cell';
+      setStatus('Your Turn', 'o-turn'); updateActiveCard('O');
+    }
+
+    function resetScores() {
+      scores = { O: 0, X: 0 };
+      document.getElementById('score-o').textContent = 0;
+      document.getElementById('score-x').textContent = 0;
+      restartGame();
+    }
+
+    function setDifficulty(d) {
+      difficulty = d;
+      document.getElementById('btn-easy').className = 'diff-btn' + (d === 'easy' ? ' active' : '');
+      document.getElementById('btn-hard').className = 'diff-btn' + (d === 'hard' ? ' active' : '');
+      restartGame();
+    }
+
+    updateActiveCard('O');
+  </script>
+</body>
+
+</html>
