@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0a1a" />
+      <stop offset="100%" stop-color="#0d0f2b" />
+    </linearGradient>
+
+    <!-- Glow Filters -->
+    <filter id="glow-yellow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feComponentTransfer in="blur" result="glow">
+        <feFuncA type="linear" slope="0.8"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="glow" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <filter id="glow-rose" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feComponentTransfer in="blur" result="glow">
+        <feFuncA type="linear" slope="0.8"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="glow" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Gradients for X and O -->
+    <linearGradient id="x-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="100%" stop-color="#facc15" />
+    </linearGradient>
+
+    <linearGradient id="o-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fecdd3" />
+      <stop offset="100%" stop-color="#fb7185" />
+    </linearGradient>
+
+    <!-- Grid line gradients -->
+    <linearGradient id="grid-v-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="transparent" />
+      <stop offset="20%" stop-color="#facc15" stop-opacity="0.45" />
+      <stop offset="80%" stop-color="#facc15" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="transparent" />
+    </linearGradient>
+
+    <linearGradient id="grid-h-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="transparent" />
+      <stop offset="20%" stop-color="#facc15" stop-opacity="0.45" />
+      <stop offset="80%" stop-color="#facc15" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="transparent" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background Base (rounded corner app icon style) -->
+  <rect width="512" height="512" rx="112" fill="url(#bg-grad)" stroke="rgba(255, 255, 255, 0.08)" stroke-width="8"/>
+
+  <!-- Tic Tac Toe Grid Lines -->
+  <!-- Vertical lines -->
+  <path d="M 187 48 L 187 464" stroke="url(#grid-v-grad)" stroke-width="14" stroke-linecap="round" />
+  <path d="M 326 48 L 326 464" stroke="url(#grid-v-grad)" stroke-width="14" stroke-linecap="round" />
+  <!-- Horizontal lines -->
+  <path d="M 48 187 L 464 187" stroke="url(#grid-h-grad)" stroke-width="14" stroke-linecap="round" />
+  <path d="M 48 326 L 464 326" stroke="url(#grid-h-grad)" stroke-width="14" stroke-linecap="round" />
+
+  <!-- The X (Top Left) -->
+  <g transform="translate(117, 117)" filter="url(#glow-yellow)">
+    <line x1="-36" y1="-36" x2="36" y2="36" stroke="url(#x-grad)" stroke-width="24" stroke-linecap="round" />
+    <line x1="36" y1="-36" x2="-36" y2="36" stroke="url(#x-grad)" stroke-width="24" stroke-linecap="round" />
+  </g>
+
+  <!-- The O (Center) -->
+  <g transform="translate(256, 256)" filter="url(#glow-rose)">
+    <circle r="40" fill="none" stroke="url(#o-grad)" stroke-width="24" />
+  </g>
+
+  <!-- The X (Bottom Right) -->
+  <g transform="translate(395, 395)" filter="url(#glow-yellow)">
+    <line x1="-36" y1="-36" x2="36" y2="36" stroke="url(#x-grad)" stroke-width="24" stroke-linecap="round" />
+    <line x1="36" y1="-36" x2="-36" y2="36" stroke="url(#x-grad)" stroke-width="24" stroke-linecap="round" />
+  </g>
+</svg>
